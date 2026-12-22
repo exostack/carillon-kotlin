@@ -3,8 +3,12 @@ package dev.carillon.sdk
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
+import com.google.android.gms.tasks.Task
+import com.google.firebase.FirebaseApp
+import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -83,15 +87,25 @@ internal object PermissionPrompt {
     context.getSharedPreferences(Carillon.PREFERENCES, Context.MODE_PRIVATE)
 }
 
+/**
+ * Whether the app opted in to Firebase installation IDs. Firebase reads the same
+ * manifest entry, and refuses `getToken()` when it is true and `register()` when
+ * it is not.
+ */
+internal fun usesInstallationId(context: Context): Boolean =
+  context.packageManager
+    .getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+    .metaData
+    ?.getBoolean("firebase_messaging_installation_id_enabled", false) ?: false
+
 internal class FirebaseTokenSource : TokenSource {
   override suspend fun currentToken(): String? =
     try {
-      suspendCancellableCoroutine { continuation ->
-        FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
-          if (continuation.isActive) {
-            continuation.resume(if (task.isSuccessful) task.result else null)
-          }
-        }
+      if (usesInstallationId(FirebaseApp.getInstance().applicationContext)) {
+        val registration = FirebaseMessaging.getInstance().register()
+        if (registration.finished()) FirebaseInstallations.getInstance().id.resultOrNull() else null
+      } else {
+        @Suppress("DEPRECATION") FirebaseMessaging.getInstance().token.resultOrNull()
       }
     } catch (error: Exception) {
       // Firebase not initialised, or Play Services missing on the device. There
@@ -101,6 +115,12 @@ internal class FirebaseTokenSource : TokenSource {
       null
     }
 }
+
+private suspend fun Task<*>.finished(): Boolean = suspendCancellableCoroutine { continuation ->
+  addOnCompleteListener { if (continuation.isActive) continuation.resume(it.isSuccessful) }
+}
+
+private suspend fun <T> Task<T>.resultOrNull(): T? = if (finished()) result else null
 
 /**
  * `NotificationManagerCompat.areNotificationsEnabled()`: false for an app refused

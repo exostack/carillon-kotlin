@@ -20,7 +20,7 @@ import java.util.TimeZone
  */
 object Carillon {
   /** The SDK version reported at registration. */
-  const val SDK_VERSION: String = "0.5.0"
+  const val SDK_VERSION: String = "0.6.0"
 
   /**
  * Default API endpoint. Override for staging or local development.
@@ -154,7 +154,8 @@ object Carillon {
   }
 
   /**
- * Forward FirebaseMessagingService.onNewToken to update the FCM token.
+ * Forward FirebaseMessagingService.onNewToken, or onRegistered when the app uses
+ * Firebase installation IDs, to update the push target of this device.
  */
   @JvmStatic fun didRotate(token: String) = engine.setToken(token)
 

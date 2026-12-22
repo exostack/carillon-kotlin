@@ -6,7 +6,7 @@
 [versions]
 agp = "9.3.0"
 kotlin-test = "2.2.0"
-firebase-messaging = "25.1.1"
+firebase-messaging = "25.1.2"
 # The example app's own concern, never the library's: it turns
 # google-services.json into resources at build time. The SDK ships without it —
 # the customer's app brings its own Firebase wiring, exactly as this one does.
