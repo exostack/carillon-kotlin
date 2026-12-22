@@ -22,13 +22,21 @@ import com.google.firebase.messaging.RemoteMessage
  *
  * ```kotlin
  * override fun onNewToken(token: String) = Carillon.didRotate(token)
+ * override fun onRegistered(installationId: String) = Carillon.didRotate(installationId)
  * override fun onMessageReceived(message: RemoteMessage) = Carillon.didReceive(message)
  * ```
  */
 open class CarillonMessagingService : FirebaseMessagingService() {
+  @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
   override fun onNewToken(token: String) {
     super.onNewToken(token)
     Carillon.didRotate(token)
+  }
+
+  /** Called instead of [onNewToken] when the app uses Firebase installation IDs. */
+  override fun onRegistered(installationId: String) {
+    super.onRegistered(installationId)
+    Carillon.didRotate(installationId)
   }
 
   override fun onMessageReceived(message: RemoteMessage) {

@@ -7,7 +7,7 @@ Carillon SDK for Android API 24 and later. Uses Firebase Messaging and Kotlin co
 Add the SDK to your app dependencies:
 
 ```kotlin
-implementation("com.exostack:carillon:0.5.0")
+implementation("com.exostack:carillon:0.6.0")
 ```
 
 Configure Firebase for your app package name, add `google-services.json`, and
@@ -67,6 +67,32 @@ override fun onNewIntent(intent: Intent) {
   Carillon.didOpen(intent)
 }
 ```
+
+## Firebase installation IDs
+
+Firebase deprecates FCM registration tokens in favor of Firebase installation IDs
+(FIDs). SDK 0.6.0 supports both. Tokens remain the default; to use FIDs, add this
+entry inside `<application>` in your manifest:
+
+```xml
+<meta-data
+  android:name="firebase_messaging_installation_id_enabled"
+  android:value="true" />
+```
+
+If you forward callbacks from your own `FirebaseMessagingService`, also forward
+the new one:
+
+```kotlin
+override fun onRegistered(installationId: String) = Carillon.didRotate(installationId)
+```
+
+After the app update, the SDK registers the FID on the same Carillon device: its
+ID, user and tags are kept. `Carillon.debugInfo().token` then contains the FID.
+
+The entry applies to the whole app. Firebase makes `getToken()` throw while it is
+enabled, so check that no other library in the app still calls it. Use SDK 0.6.0
+or later before you enable it: earlier versions cannot register the device.
 
 ## Request permission
 
